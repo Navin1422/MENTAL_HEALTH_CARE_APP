@@ -1,0 +1,239 @@
+Project name: Swizzle AI — Mental Health Web App
+
+Goal:
+Build a complete, production-ready mental health web application called Swizzle AI for Jammu & Kashmir students, doctors, and college management. Use:
+- Frontend: React (Vite or Create React App) + React Router, Tailwind CSS (or styled-components) for calm pastel UI
+- Backend: Node.js + Express
+- Database: MongoDB (use Mongoose)
+- Auth: JWT + bcrypt
+- Optional AI: modular integration point for OpenAI / other LLM for the chatbot (make a switch to use stubbed responses if API keys not provided)
+
+Design & UX:
+- Very calm, minimal, and accessible UI with pastel color palette (soft blues/greens/pinks), large whitespace, rounded cards, 2xl rounded corners, soft shadows, readable typography (use Google Fonts).
+- Responsive layout (mobile-first), animations for micro-interactions (CSS/Framer Motion).
+- Accessibility: aria attributes, focus states, and contrast check.
+- Language selection support: At login, users must first pick English or Regional Language (Urdu/Kashmiri). All UI text, PHQ-9 & GAD-7 questions, results, recommendations, chatbot responses, and game UI text should be served in the chosen language.
+- Store preferredLanguage in user profile and persist across sessions.
+- Implement i18n with /frontend/src/locales/en.json and /frontend/src/locales/regional.json.
+
+Main features & pages (frontend):
+1. Role selection on Login/Signup:
+   - After language choice, ask "Are you College Management, College Student, or Doctor?"
+   - Require collegeId for management and students. Doctors enter professional ID.
+2. Home / Landing:
+   - Calm hero, app intro, language-aware CTA (Sign up / Sign in), About link, Reviews link.
+3. Login / Signup:
+   - Email + password, name, role, collegeId (students & management), professional ID (doctor).
+   - Localized form labels, password strength guidance.
+4. Dashboard (Students):
+   - Show last screening summary, mood logs, recommended video, breathing exercise, chatbot, recommended game.
+   - Quick progress graphs and recent activity.
+5. Screening Test Page:
+   - PHQ-9 & GAD-7 with localized questions (one-by-one or grouped).
+   - Save answers, compute scores, map to severity.
+   - Standard thresholds: PHQ-9 (0–27), GAD-7 (0–21).
+6. Results Page (After Screening):
+   - Localized scores + interpretations.
+   - Personalized video, breathing exercise, calm music, and recommended stress-reduction games based on severity.
+   - Map recommendations by severity (mild → self-help + games; moderate → guided meditations + therapeutic games; severe → urgent doctor booking + clinically-informed games).
+   - Show local helplines (J&K) if severe scores.
+   - Encourage help-seeking and provide emergency guidance when necessary.
+7. Resources Page:
+   - Categorized list: Videos, Breathing, Guided Meditations, Calm Music, Games. Localized titles/descriptions.
+   - Each resource has preview, duration, tags, rating, and "Add to my plan".
+8. Mood Tracker Page:
+   - Emoji slider + notes. Calendar and weekly/monthly trend graphs.
+9. AI Chatbot Page:
+   - Localized chatbot messages (if regional chosen, translate or use regional templates).
+   - If OpenAI API available, forward queries; otherwise return supportive templated messages.
+   - Chat logs stored in DB.
+10. Meditation & Exercises Page:
+   - List of exercises with timers/instructions and completion tracker.
+11. Gaming / Interactive Therapy Page (NEW):
+   - A calm-games hub with a set of therapeutic mini-games designed to reduce stress/anxiety/depression. Localized UI and instructions.
+   - Example games:
+     - Breath Rhythm Game: follow on-screen expanding/contracting circle in 4-4-4 or 4-7-8 patterns (teaches breathing).
+     - Guided Coloring / Mandala: simple coloring canvas with soothing palette and save option.
+     - Calm Puzzles: low-pressure pattern/shape matching (slow paced).
+     - Mindful Sound Garden: tap/drag to create calming soundscapes; guided modes play recommended calming chords.
+     - Cognitive Reframe Game: micro CBT tasks that help reframe negative thoughts with prompts and levels.
+   - Gamification features: progress badges, session tracking, gentle notifications (opt-in), and optional anonymous leaderboards for colleges (opt-out).
+   - Game sessions store GameSession records per user: duration, gameType, score (if applicable), moodBefore, moodAfter.
+   - Games recommend based on screening result (e.g., severe -> grounding + breathing game first).
+12. Profile Page:
+   - Manage profile fields (name, email, collegeId, language), emergency contact.
+   - Show screening history, mood logs, game sessions, and resources completed.
+13. Reviews Page:
+   - Multilingual reviews + ratings for resources/doctors.
+14. About Page:
+   - Mission, privacy note, J&K-specific help lines, contact info.
+15. Doctor Dashboard:
+   - Doctors login, set availability slots, view/manage appointments, view patients who booked.
+16. College Management Dashboard:
+   - Graphs of student mental health stats:
+     - PHQ-9 / GAD-7 distributions by severity.
+     - Trends over time and improvement metrics.
+   - Consult psychologist option + list of doctors.
+   - Export anonymized data (CSV).
+   - Aggregate game engagement metrics (e.g., % students using games, average mood improvement after sessions).
+17. Admin Panel (Optional):
+   - Manage resources, doctors, reviews, games content.
+
+Backend structure & APIs:
+- Use Express routers, Mongoose models, validation (Joi/express-validator), error handling middleware, and rate limiting for chatbot endpoints.
+- Auth middleware with role guards.
+- Screening API computes severity + returns localized recommendations (videos, breathing, music, games).
+- Game APIs to:
+  - GET /api/games (list games, filter by language)
+  - POST /api/games/session (save GameSession)
+  - GET /api/games/user/:id/sessions
+- College analytics API aggregates student data by severity & improvement and includes game-engagement metrics.
+- Doctors API handles availability + appointments, email notifications via nodemailer (SMTP config in .env).
+- Chatbot endpoint /api/chatbot (forward to OpenAI or return templated replies).
+
+Database models (Mongoose schemas):
+1. User
+   - _id, name, email, passwordHash, role: ['student','management','doctor','admin'], collegeId, preferredLanguage: ['en','regional'], doctorProfile {specialization, licenseId, availability[]}, emergencyContact, shareDataConsent, createdAt
+2. ScreeningResult
+   - userId, phq9Answers [9 numbers], phq9Score, phq9Severity, gad7Answers [7 numbers], gad7Score, gad7Severity, recommendedResources[], createdAt
+3. MoodLog
+   - userId, date, moodScore, notes
+4. Resource
+   - type ['video','breathing','music','exercise','game'], title, description, url, tags, duration, rating, language ['en','regional'], createdBy, createdAt
+5. Doctor
+   - userId ref, specialization, licenseId, availabilitySlots [{date,start,end}], appointments[]
+6. Appointment
+   - patientId, doctorId, slot {date,start,end}, status, notes
+7. Review
+   - userId, resourceId or doctorId, rating, comment, createdAt
+8. ChatLog
+   - userId, messages [{from:'user'|'bot'|'doctor', text, timestamp}]
+9. CollegeStats (computed)
+   - collegeId, countsBySeverity, improvementMetrics, totalUsers, gameEngagementMetrics
+10. GameSession (NEW)
+   - userId, gameType, startTime, endTime, duration, score (optional), moodBefore, moodAfter, language
+
+Endpoints (examples):
+- Auth: POST /api/auth/signup, POST /api/auth/login, GET /api/auth/me
+- Screening: POST /api/screening (compute, store, return localized recommendations), GET /api/screening/user/:id
+- Mood: POST /api/mood, GET /api/mood/user/:id
+- Resources: GET /api/resources?language=, POST /api/resources (admin), GET /api/resources/:id
+- Chatbot: POST /api/chatbot (body: { userId, message }) → returns supportive localized reply
+- Appointments: POST /api/appointments, GET /api/appointments/doctor/:id, PUT /api/appointments/:id
+- Doctors: GET /api/doctors, GET /api/doctors/:id, PUT /api/doctors/:id/availability
+- College analytics: GET /api/college/:collegeId/stats?from=&to=
+- Reviews: POST /api/reviews, GET /api/reviews/resource/:id
+- Games: GET /api/games, POST /api/games/session, GET /api/games/user/:id/sessions
+- Admin export: GET /api/admin/export-college/:collegeId (CSV)
+
+Screening scoring & mapping logic (include in backend POST /api/screening):
+- PHQ-9 scoring: sum answers (0–27). Severity mapping:
+  - 0–4: None-minimal
+  - 5–9: Mild
+  - 10–14: Moderate
+  - 15–19: Moderately Severe
+  - 20–27: Severe
+- GAD-7 scoring: sum answers (0–21). Severity mapping:
+  - 0–4: Minimal
+  - 5–9: Mild
+  - 10–14: Moderate
+  - 15–21: Severe
+- Recommendation rules (example mapping):
+  - If PHQ >=20 or GAD >=15 → urgent support: therapist booking, emergency resources, crisis hotline, therapist video, grounding + breathing game, calm music, suggest doctor booking immediately.
+  - If PHQ 15–19 or GAD 10–14 → professional support recommended, guided meditations, CBT videos, breathing games, calm puzzles, doctor booking.
+  - If PHQ 10–14 or GAD 5–9 → self-help: videos, breathing exercises, gamified CBT tasks, check-in in 2 weeks.
+  - If PHQ <10 and GAD <5 → preventative: mindfulness videos, short breathing game, mood tracking.
+- Backend selects top 3 video resources, top 2 breathing/exercise resources, and recommended games (1–2) based on mapping and returns these in the response.
+
+Resource recommendations & seed data:
+- Seed DB with bilingual resources (English + Regional):
+  - 5–10 videos tagged by severity & language (embedUrl placeholders e.g., https://www.youtube.com/embed/{VIDEO_ID})
+  - 3 breathing exercises (with animation instructions)
+  - 3 calm music playlists (embed or local audio)
+  - 3 therapeutic games (metadata + short instructions)
+  - 2 sample doctors and 1 sample college with demo student users
+- Provide translations for PHQ-9 & GAD-7 in locale files.
+
+College analytics & “successful result” metric:
+- Improvement = compare earliest screening score to latest per user; improvement threshold (e.g., PHQ decrease >=5) counts as improvement.
+- Include game engagement metrics: % students using games, average mood change after game sessions.
+
+Doctor booking & availability:
+- Doctors set weekly availability slots (repeating or one-off).
+- Booking flow: student requests slot → doctor confirms/rejects → status updated → email notifications (nodemailer).
+- Calendar UI: react-big-calendar or simpler UI for initial version.
+
+Security & privacy:
+- Hash passwords (bcrypt), JWT for authentication, role-based access control.
+- Data sharing consent flag for students; anonymize data for college analytics unless permission given.
+- Privacy policy prominently available; emergency contact & help links shown when needed.
+
+Localization:
+- JSON locale files:
+  - /frontend/src/locales/en.json
+  - /frontend/src/locales/regional.json
+- Both should include:
+  - UI labels and placeholders
+  - PHQ-9 & GAD-7 questions and option labels (0–3)
+  - Result interpretations and severity text
+  - Motivational & safety microcopy
+  - Game instructions and UI text
+  - Chatbot templates and responses
+- Frontend should switch language immediately on selection and persist preferredLanguage.
+
+Folder structure (suggested):
+/
+├─ frontend/
+│  ├─ public/
+│  ├─ src/
+│  │  ├─ locales/ (en.json, regional.json)
+│  │  ├─ components/ (AuthForm, RoleSelect, LanguageSelect, Screening, Chat, ResourceCard, GameCanvas, Graphs, Calendar)
+│  │  ├─ pages/ (Home, Login, Signup, Dashboard, Screening, Results, Resources, MoodTracker, Chatbot, Games, Meditation, Profile, DoctorDashboard, CollegeDashboard, About, Reviews)
+│  │  ├─ services/ (api.js, auth.js, games.js)
+│  │  ├─ hooks/ (useAuth, useFetch, useLocale)
+│  │  ├─ styles/ (tailwind config / css)
+│  │  └─ App.jsx, main.jsx, routes.jsx
+│  └─ package.json
+├─ backend/
+│  ├─ controllers/ (auth, screening, resources, mood, games, doctors, college, chatbot)
+│  ├─ routes/
+│  ├─ models/ (User, ScreeningResult, MoodLog, Resource, Doctor, Appointment, Review, ChatLog, CollegeStats, GameSession)
+│  ├─ services/ (mail, analytics, chatbot, gameProcessor)
+│  ├─ middlewares/ (auth, errorHandler, roleGuard)
+│  ├─ seed/ (seedResources.js, seedGames.js)
+│  ├─ server.js (or app.js)
+│  └─ package.json
+├─ .env.example
+├─ README.md (run instructions + env variables + seed steps)
+└─ docker-compose.yml (optional)
+
+.env.example (required keys)
+- MONGODB_URI=
+- JWT_SECRET=
+- PORT= (e.g., 4000)
+- SMTP_HOST=
+- SMTP_PORT=
+- SMTP_USER=
+- SMTP_PASS=
+- OPENAI_API_KEY= (optional, for chatbot)
+
+Testing & run instructions:
+1. cd backend → npm install → create .env from .env.example → npm run seed → npm run dev
+2. cd frontend → npm install → npm run dev
+3. Open frontend on http://localhost:3000 and backend on http://localhost:4000 (adjust ports)
+- Include Postman collection or curl examples for core APIs.
+- Include unit tests for screening scoring logic and game session endpoints.
+
+UX copy & microcopy:
+- Empathetic, non-judgmental language; local helplines for J&K included for severe cases.
+- Examples: "Thanks for checking in — this test helps us understand how you're feeling. All answers remain private unless you opt to share."
+
+Extra polish:
+- Progress animations after screening, onboarding tour, gentle gamified rewards, browser notifications (ask permission), unit tests for scoring logic.
+- Document where to paste YouTube/Spotify IDs or how to upload audio assets.
+- Provide sample placeholder IDs in seed data or leave clear placeholders.
+
+Deliverable request:
+- Generate the entire project (frontend + backend) with bilingual PHQ-9 & GAD-7, games hub, seed resources, README.md, .env.example, Postman collection, and instructions to run locally. Make the UI calm, attractive, and very user-friendly.
+
+End of prompt.
