@@ -11,6 +11,7 @@ import CollegeDashboard from './CollegeDashboard';
 import ScreeningTest from './ScreeningTest';
 import TherapeuticGames from './TherapeuticGames';
 import AIChat from './AIChat';
+import AppointmentBooking from './AppointmentBooking';
 import { Sun, Moon, ArrowLeft } from 'lucide-react';
 
 type AppState = 
@@ -23,7 +24,8 @@ type AppState =
   | 'college-dashboard'
   | 'screening'
   | 'games'
-  | 'chat';
+  | 'chat'
+  | 'appointments';
 
 type UserRole = 'student' | 'management' | 'doctor';
 type Language = 'en' | 'regional';
@@ -103,6 +105,12 @@ export default function SwizzleApp() {
     setCurrentState('student-dashboard');
   };
 
+  const handleBookingComplete = (booking: any) => {
+    console.log('Appointment booking completed:', booking);
+    // todo: Save booking to backend
+    setCurrentState('student-dashboard');
+  };
+
   const handleBackToLanding = () => {
     setCurrentState('landing');
     setCurrentUser(null);
@@ -134,6 +142,7 @@ export default function SwizzleApp() {
         screening: 'Screening',
         games: 'Games',
         chat: 'AI Chat',
+        appointments: 'Book Appointment',
         signOut: 'Sign Out'
       },
       regional: {
@@ -142,6 +151,7 @@ export default function SwizzleApp() {
         screening: 'جانچ',
         games: 'کھیل',
         chat: 'AI چیٹ',
+        appointments: 'ملاقات کا وقت',
         signOut: 'لاگ آؤٹ'
       }
     };
@@ -201,6 +211,14 @@ export default function SwizzleApp() {
                 data-testid="nav-chat"
               >
                 {t.chat}
+              </Button>
+              <Button
+                variant={currentState === 'appointments' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setCurrentState('appointments')}
+                data-testid="nav-appointments"
+              >
+                {t.appointments}
               </Button>
             </nav>
           )}
@@ -268,6 +286,7 @@ export default function SwizzleApp() {
           <StudentDashboard
             language={selectedLanguage}
             userName={currentUser?.name || 'User'}
+            onBookAppointment={() => setCurrentState('appointments')}
           />
         );
 
@@ -308,6 +327,15 @@ export default function SwizzleApp() {
           <AIChat
             language={selectedLanguage}
             userName={currentUser?.name || 'User'}
+          />
+        );
+
+      case 'appointments':
+        return (
+          <AppointmentBooking
+            language={selectedLanguage}
+            studentName={currentUser?.name || 'User'}
+            onBookingComplete={handleBookingComplete}
           />
         );
 

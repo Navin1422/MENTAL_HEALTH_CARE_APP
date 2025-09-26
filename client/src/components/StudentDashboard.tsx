@@ -13,15 +13,17 @@ import {
   PlayCircle,
   Wind,
   Music,
-  FileText
+  FileText,
+  CalendarPlus
 } from 'lucide-react';
 
 interface StudentDashboardProps {
   language: 'en' | 'regional';
   userName: string;
+  onBookAppointment?: () => void;
 }
 
-export default function StudentDashboard({ language, userName }: StudentDashboardProps) {
+export default function StudentDashboard({ language, userName, onBookAppointment }: StudentDashboardProps) {
   const [moodToday, setMoodToday] = useState(3);
 
   const text = {
@@ -44,6 +46,8 @@ export default function StudentDashboard({ language, userName }: StudentDashboar
       calmMusic: 'Calm Music',
       viewResources: 'View All Resources',
       moodTracker: 'Mood Tracker',
+      bookAppointment: 'Book Appointment',
+      consultDoctor: 'Consult Doctor',
       moderate: 'Moderate',
       mild: 'Mild',
       good: 'Good',
@@ -69,6 +73,8 @@ export default function StudentDashboard({ language, userName }: StudentDashboar
       calmMusic: 'پرسکون موسیقی',
       viewResources: 'تمام وسائل دیکھیں',
       moodTracker: 'موڈ ٹریکر',
+      bookAppointment: 'ملاقات کا وقت',
+      consultDoctor: 'ڈاکٹر سے مشورہ',
       moderate: 'اوسط',
       mild: 'ہلکا',
       good: 'اچھا',
@@ -95,7 +101,7 @@ export default function StudentDashboard({ language, userName }: StudentDashboar
     { icon: FileText, label: t.startScreening, color: 'bg-primary/10 text-primary', action: () => console.log('Start screening') },
     { icon: MessageCircle, label: t.openChatbot, color: 'bg-secondary/10 text-secondary', action: () => console.log('Open chatbot') },
     { icon: Gamepad2, label: t.playGames, color: 'bg-accent/10 text-accent', action: () => console.log('Play games') },
-    { icon: Wind, label: t.breathingEx, color: 'bg-chart-2/10 text-chart-2', action: () => console.log('Breathing exercises') }
+    { icon: CalendarPlus, label: t.bookAppointment, color: 'bg-chart-1/10 text-chart-1', action: onBookAppointment || (() => console.log('Book appointment')) }
   ];
 
   const recommendations = [
